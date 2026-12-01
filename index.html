@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Treino</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Treino">
+<meta name="theme-color" id="metaThemeColor" content="#F8F9FA">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png?v=2">
+<style>
+  :root[data-theme="light"]{
+    --bg:#F8F9FA; --card:#FFFFFF; --border:#E5E7EB; --text:#111827; --text2:#6B7280; --accent:#10B981; --danger:#DC2626; --overlay:rgba(0,0,0,.4);
+  }
+  :root[data-theme="dark"]{
+    --bg:#0F1115; --card:#181B20; --border:#272B33; --text:#F3F4F6; --text2:#9CA3AF; --accent:#34D399; --danger:#F87171; --overlay:rgba(0,0,0,.6);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    background:var(--bg); color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Inter",Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+    -webkit-tap-highlight-color:transparent;
+  }
+  header{
+    position:sticky; top:0; z-index:5;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:14px 16px; padding-top:calc(14px + env(safe-area-inset-top,0px));
+    background:var(--bg); border-bottom:1px solid var(--border);
+  }
+  .header-left{display:flex; align-items:center; gap:8px;}
+  header h1{font-size:19px; margin:0; font-weight:700;}
+  .header-btns{display:flex; gap:8px;}
+  .icon-btn{
+    width:40px; height:40px; border-radius:10px; border:1px solid var(--border);
+    background:var(--card); color:var(--text); font-size:18px;
+    display:flex; align-items:center; justify-content:center; cursor:pointer; flex:0 0 auto;
+  }
+  .hidden{display:none !important;}
+
+  /* home */
+  .home-wrap{padding:30px 16px; display:flex; flex-direction:column; gap:16px;}
+  .home-card{
+    display:flex; align-items:center; gap:14px; background:var(--card); border:1px solid var(--border);
+    border-radius:16px; padding:20px; text-align:left; cursor:pointer; min-height:44px; width:100%;
+  }
+  .home-card-icon{font-size:30px; flex:0 0 auto;}
+  .home-card-title{font-size:16px; font-weight:700; color:var(--text);}
+  .home-card-sub{font-size:12.5px; color:var(--text2); margin-top:4px;}
+
+  /* tabs (cargas) */
+  .tabs{display:flex; gap:8px; overflow-x:auto; padding:12px 16px; scrollbar-width:none;}
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{
+    flex:0 0 auto; padding:8px 14px; border-radius:999px; border:1px solid var(--border);
+    background:var(--card); color:var(--text2); font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap;
+  }
+  .tab.active{background:var(--accent); color:#fff; border-color:var(--accent);}
+
+  main.list{padding:4px 16px 100px; display:flex; flex-direction:column; gap:10px;}
+  .card{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:14px;}
+  .card-top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px;}
+  .card-name{font-size:15px; font-weight:700; display:flex; align-items:center; gap:6px;}
+  .obs-dot{width:7px; height:7px; border-radius:50%; background:var(--accent); display:inline-block;}
+  .card-actions{display:flex; gap:6px;}
+  .mini-btn{
+    width:32px; height:32px; border-radius:8px; border:1px solid var(--border);
+    background:var(--bg); color:var(--text2); font-size:14px; display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .carga-row{margin-top:10px; display:flex; align-items:baseline; gap:8px; cursor:pointer;}
+  .carga-valor{font-size:26px; font-weight:800; color:var(--text); line-height:1;}
+  .carga-edit-hint{font-size:11px; color:var(--accent); font-weight:600;}
+  .card-sub{margin-top:6px; font-size:13px; color:var(--text2);}
+  .card-date{margin-top:8px; font-size:11.5px; color:var(--text2);}
+  .empty-state{text-align:center; color:var(--text2); padding:60px 20px; font-size:14px;}
+
+  .fab{
+    position:fixed; right:18px; bottom:calc(22px + env(safe-area-inset-bottom,0px));
+    width:56px; height:56px; border-radius:50%; background:var(--accent); color:#fff;
+    font-size:28px; border:none; box-shadow:0 6px 16px rgba(0,0,0,.25); cursor:pointer; z-index:10;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  .overlay{position:fixed; inset:0; background:var(--overlay); z-index:20; opacity:0; pointer-events:none; transition:opacity .2s;}
+  .overlay.show{opacity:1; pointer-events:auto;}
+  .sheet{
+    position:fixed; left:0; right:0; bottom:0; z-index:21; background:var(--card);
+    border-top-left-radius:18px; border-top-right-radius:18px;
+    max-height:88vh; overflow-y:auto; transform:translateY(100%); transition:transform .25s ease;
+    padding:10px 18px calc(22px + env(safe-area-inset-bottom,0px));
+    border-top:1px solid var(--border);
+  }
+  .sheet.show{transform:translateY(0);}
+  .sheet-handle{width:40px; height:4px; background:var(--border); border-radius:4px; margin:6px auto 14px;}
+  .sheet h2{font-size:17px; margin:0 0 4px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:12.5px; color:var(--text2); margin-bottom:6px; font-weight:600;}
+  .field input, .field select, .field textarea{
+    width:100%; min-height:44px; border-radius:10px; border:1px solid var(--border);
+    background:var(--bg); color:var(--text); padding:10px 12px; font-size:15px; font-family:inherit;
+  }
+  .field textarea{min-height:70px; resize:vertical;}
+  .field input:focus, .field select:focus, .field textarea:focus{outline:2px solid var(--accent); outline-offset:-1px;}
+  .field-row{display:flex; gap:10px;}
+  .field-row .field{flex:1;}
+  .field-checkbox{display:flex; align-items:center; gap:10px; margin-bottom:14px;}
+  .field-checkbox input{width:20px; height:20px;}
+  .field-checkbox label{font-size:13.5px; font-weight:600; color:var(--text);}
+  .sheet-btns{display:flex; gap:10px; margin-top:10px;}
+  .btn{flex:1; min-height:46px; border-radius:11px; border:none; font-size:15px; font-weight:700; cursor:pointer;}
+  .btn-primary{background:var(--accent); color:#fff;}
+  .btn-secondary{background:var(--bg); color:var(--text); border:1px solid var(--border);}
+
+  .hist-item{display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border);}
+  .hist-item:last-child{border-bottom:none;}
+  .hist-carga{font-weight:700; font-size:15px;}
+  .hist-date{font-size:12px; color:var(--text2); margin-top:2px;}
+  .hist-del{background:none; border:none; color:var(--danger); font-size:18px; cursor:pointer; padding:6px;}
+  .section-note{font-size:12.5px; color:var(--text2); margin:0 0 14px;}
+
+  /* treino */
+  .ex-item{border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-bottom:8px; background:var(--bg);}
+  .ex-item-top{display:flex; align-items:center; gap:8px;}
+  .ex-item-num{width:22px; height:22px; border-radius:50%; background:var(--accent); color:#fff; font-size:12px; font-weight:700; display:flex; align-items:center; justify-content:center; flex:0 0 auto;}
+  .ex-item-nome{flex:1; font-weight:700; font-size:14px;}
+  .ex-item-actions{display:flex; gap:4px;}
+  .ex-item-actions button{width:28px; height:28px; border-radius:7px; border:1px solid var(--border); background:var(--card); color:var(--text2); font-size:12px; cursor:pointer;}
+  .ex-item-carga{margin-top:7px; display:flex; align-items:baseline; gap:8px; cursor:pointer;}
+  .ex-item-carga-valor{font-size:17px; font-weight:800; color:var(--text);}
+  .ex-item-carga-hint{font-size:10.5px; color:var(--accent); font-weight:600;}
+  .ex-item-meta{margin-top:6px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .ex-item-sr{font-size:13.5px; font-weight:700; color:var(--text);}
+  .ex-item-rest{font-size:11.5px; font-weight:600; color:var(--text2); background:var(--card); border:1px solid var(--border); padding:2px 9px; border-radius:999px;}
+  .ex-item-obs{margin-top:5px; font-size:12.5px; color:var(--text2);}
+  .cardio-note{margin-top:4px; padding:10px 12px; border-radius:10px; background:var(--bg); border:1px solid var(--border); font-size:13px; color:var(--text2);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <button class="icon-btn hidden" id="btnBack" title="Voltar">←</button>
+    <h1 id="headerTitle">🏋️ Treino</h1>
+  </div>
+  <div class="header-btns">
+    <button class="icon-btn" id="btnTheme" title="Alternar tema">🌙</button>
+  </div>
+</header>
+
+<!-- HOME -->
+<div id="viewHome">
+  <div class="home-wrap">
+    <button class="home-card" id="goCargas">
+      <div class="home-card-icon">📊</div>
+      <div>
+        <div class="home-card-title">Cargas dos Exercícios</div>
+        <div class="home-card-sub">Veja e atualize as cargas de tudo que você já cadastrou</div>
+      </div>
+    </button>
+    <button class="home-card" id="goTreino">
+      <div class="home-card-icon">📅</div>
+      <div>
+        <div class="home-card-title">Meu Treino</div>
+        <div class="home-card-sub">Sua semana completa, dia a dia</div>
+      </div>
+    </button>
+  </div>
+</div>
+
+<!-- CARGAS -->
+<div id="viewCargas" class="hidden">
+  <div class="tabs" id="tabs"></div>
+  <main class="list" id="list"></main>
+  <button class="fab" id="fabAdd" title="Novo exercício">+</button>
+</div>
+
+<!-- TREINO (lista simplificada dos dias) -->
+<div id="viewTreino" class="hidden">
+  <main class="list" id="treinoList"></main>
+</div>
+
+<div class="overlay" id="overlay"></div>
+
+<!-- Sheet: Add/Edit exercício (cargas) -->
+<div class="sheet" id="sheetExercise">
+  <div class="sheet-handle"></div>
+  <h2 id="sheetExerciseTitle" style="margin-bottom:16px;">Novo exercício</h2>
+  <input type="hidden" id="exId">
+  <div class="field"><label>Nome do exercício</label><input id="exNome" placeholder="Ex: Agachamento livre"></div>
+  <div class="field"><label>Grupo muscular</label>
+    <input id="exGrupo" list="gruposList" placeholder="Ex: Pernas 1">
+    <datalist id="gruposList"></datalist>
+  </div>
+  <div class="field"><label>Carga atual</label><input id="exCarga" placeholder="Ex: 37,5 kg / Zerada / Peso corporal"></div>
+  <div class="field"><label>Detalhe / Execução</label><input id="exDetalhe" placeholder="Ex: Cada lado, Máquina..."></div>
+  <div class="field"><label>Repetições</label><input id="exReps" placeholder="Ex: 6–8"></div>
+  <div class="field"><label>Observações (opcional)</label><textarea id="exObs" placeholder="Notas rápidas..."></textarea></div>
+  <div class="sheet-btns">
+    <button class="btn btn-secondary" id="btnCancelExercise">Cancelar</button>
+    <button class="btn btn-primary" id="btnSaveExercise">Salvar</button>
+  </div>
+</div>
+
+<!-- Sheet: atualização rápida de carga (usada por Cargas E por Meu Treino) -->
+<div class="sheet" id="sheetWeight">
+  <div class="sheet-handle"></div>
+  <h2 id="weightExName" style="margin-bottom:16px;">Atualizar carga</h2>
+  <input type="hidden" id="weightExId">
+  <div class="field"><label>Nova carga</label><input id="weightValue" placeholder="Ex: 40 kg"></div>
+  <div class="sheet-btns">
+    <button class="btn btn-secondary" id="btnCancelWeight">Cancelar</button>
+    <button class="btn btn-primary" id="btnSaveWeight">Salvar</button>
+  </div>
+</div>
+
+<!-- Sheet: histórico -->
+<div class="sheet" id="sheetHistory">
+  <div class="sheet-handle"></div>
+  <h2 id="histExName" style="margin-bottom:16px;">Histórico</h2>
+  <div id="histList"></div>
+  <div class="sheet-btns">
+    <button class="btn btn-secondary" id="btnCloseHistory">Fechar</button>
+  </div>
+</div>
+
+<!-- Sheet: detalhe do dia de treino -->
+<div class="sheet" id="sheetTreinoDia">
+  <div class="sheet-handle"></div>
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+    <h2 id="diaDetalheTitulo">Segunda</h2>
+    <button class="mini-btn" id="btnEditDiaMetaFromDetalhe" title="Editar dia">✎</button>
+  </div>
+  <p class="section-note" id="diaDetalheInfo"></p>
+  <div id="diaExerciciosList"></div>
+  <div class="cardio-note hidden" id="diaCardioNote"></div>
+  <button class="btn btn-secondary hidden" id="btnAddExercicioDia" style="margin-top:12px;">+ Adicionar exercício</button>
+  <div class="sheet-btns">
+    <button class="btn btn-secondary" id="btnCloseDiaDetalhe">Fechar</button>
+  </div>
+</div>
+
+<!-- Sheet: editar metadados do dia -->
+<div class="sheet" id="sheetDiaMeta">
+  <div class="sheet-handle"></div>
+  <h2 style="margin-bottom:16px;">Editar dia</h2>
+  <div class="field"><label>Dia</label><input id="diaMetaDiaLabel"></div>
+  <div class="field"><label>Sessão / Foco</label><input id="diaMetaSessao" placeholder="Ex: Lower A (Pernas + Abs Infra)"></div>
+  <div class="field"><label>Estímulo principal</label><input id="diaMetaEstimulo" placeholder="Ex: Força / Tensão Mecânica (5–8 reps)"></div>
+  <div class="field"><label>Duração</label><input id="diaMetaDuracao" placeholder="Ex: ~75 min"></div>
+  <div class="field-checkbox"><input type="checkbox" id="diaMetaDescansoCheck"><label for="diaMetaDescansoCheck">Dia de descanso (sem exercícios)</label></div>
+  <div class="field"><label>Observação de cardio (opcional)</label><textarea id="diaMetaCardio" placeholder="Ex: Cardio leve (20–30 min)."></textarea></div>
+  <div class="sheet-btns">
+    <button class="btn btn-secondary" id="btnCancelDiaMeta">Cancelar</button>
+    <button class="btn btn-primary" id="btnSaveDiaMeta">Salvar</button>
+  </div>
+</div>
+
+<!-- Sheet: add/editar exercício do treino -->
+<div class="sheet" id="sheetTreinoExercicio">
+  <div class="sheet-handle"></div>
+  <h2 id="treExTitulo" style="margin-bottom:16px;">Novo exercício</h2>
+  <div class="field"><label>Nome do exercício</label><input id="treExNome" placeholder="Ex: Agachamento Livre"></div>
+  <div class="field">
+    <label>Vincular carga de (opcional)</label>
+    <input id="treExCargaNome" list="treExCargaList" placeholder="Nome exato em Cargas dos Exercícios">
+    <datalist id="treExCargaList"></datalist>
+  </div>
+  <div class="field-row">
+    <div class="field"><label>Séries</label><input id="treExSeries" placeholder="Ex: 4"></div>
+    <div class="field"><label>Repetições</label><input id="treExReps" placeholder="Ex: 5–7"></div>
+  </div>
+  <div class="field"><label>Descanso</label><input id="treExDescanso" placeholder="Ex: 2min30"></div>
+  <div class="field"><label>Observações técnicas</label><textarea id="treExObs" placeholder="Ex: Manter 1 RIR..."></textarea></div>
+  <div class="sheet-btns">
+    <button class="btn btn-secondary" id="btnCancelTreEx">Cancelar</button>
+    <button class="btn btn-primary" id="btnSaveTreEx">Salvar</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const STORAGE_KEY = "treino_app_v3";
+  const THEME_KEY = "treino_theme";
+
+  function pad(n){ return n.toString().padStart(2,"0"); }
+  function todayStr(){
+    const d = new Date();
+    return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`;
+  }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  }
+
+  // wrapper à prova de falhas: alguns navegadores (arquivo local, modo privado) bloqueiam
+  // localStorage e lançam exceção; aqui caímos para memória em vez de travar o app
+  const memoryStore = {};
+  const safeStorage = {
+    getItem(k){ try{ return localStorage.getItem(k); }catch(e){ return (k in memoryStore) ? memoryStore[k] : null; } },
+    setItem(k,v){ try{ localStorage.setItem(k,v); }catch(e){ memoryStore[k] = v; } }
+  };
+
+  // ---------- dados padrão: cargas ----------
+  function defaultExercicios(){
+    const hoje = todayStr();
+    const mk = (nome,grupo,carga,detalhe,reps) => ({
+      id: uid(), nome, grupo, carga, detalhe, reps, obs:"", data: hoje, historico: []
+    });
+    return [
+      mk("Agachamento livre","Pernas 1","37,5 kg","Cada lado","6–8"),
+      mk("Levantamento terra","Pernas 1","35 kg","Cada lado","6–8"),
+      mk("Flexora em pé","Pernas 1","25 kg","Máquina","6–8"),
+      mk("Leg press","Pernas 1","100 kg","5 placas de 20 kg","6–8"),
+      mk("Panturrilha","Pernas 1","75 kg","Máquina","6–8"),
+
+      mk("Agachamento Smith","Pernas 2","42,5 kg","Cada lado","6–8"),
+      mk("Flexora","Pernas 2","Zerada","Carga máxima da máquina","6–8"),
+      mk("Extensora","Pernas 2","70 kg","Cada perna (unilateral)","6–8"),
+      mk("Stiff","Pernas 2","30 kg","Cada lado","6–8"),
+      mk("Panturrilha no Smith","Pernas 2","70 kg","Cada lado","6–8"),
+      mk("Adutora","Pernas 2","81 kg","Máquina","6–8"),
+
+      mk("Barra livre (fixa)","Costas e Bíceps","Peso corporal","Peso corporal","8 fácil"),
+      mk("Puxada alta","Costas e Bíceps","73 kg","Máquina / polia","6–8"),
+      mk("Remada baixa","Costas e Bíceps","66 kg + peso extra","Máquina / polia","6–8"),
+      mk("Remada curvada","Costas e Bíceps","32,5 kg","Cada lado","6–8"),
+      mk("Bíceps na polia","Costas e Bíceps","17 kg","Cada mão (usando os dois lados)","6–8"),
+      mk("Rosca martelo","Costas e Bíceps","20 kg","Cada halter","6–8"),
+
+      mk("Peck deck","Peito, Ombro e Tríceps","113 kg","Máquina","6–8"),
+      mk("Supino inclinado máquina","Peito, Ombro e Tríceps","40 kg","Cada lado (anilha)","6–8"),
+      mk("Polia alta (crucifixo)","Peito, Ombro e Tríceps","19 kg","Cada lado","6–8"),
+      mk("Polia baixa (crucifixo)","Peito, Ombro e Tríceps","10 kg","Cada lado","6–8"),
+      mk("Tríceps pulley","Peito, Ombro e Tríceps","32,5 kg","Polia","6–8"),
+      mk("Tríceps testa","Peito, Ombro e Tríceps","35 kg","Peso total (barra + anilhas)","6–8"),
+      mk("Elevação lateral","Peito, Ombro e Tríceps","12 kg","Cada halter","6–8"),
+      mk("Desenvolvimento","Peito, Ombro e Tríceps","18 kg","Cada halter","6–8"),
+    ];
+  }
+
+  // ---------- dados padrão: plano de treino semanal ----------
+  // cada exercício do treino pode estar vinculado (cargaId) a um item de "exercicios" (Cargas);
+  // quando vinculado, os dois compartilham a MESMA carga/histórico — editar em um lado atualiza o outro.
+  function defaultTreino(exercicios){
+    function findCarga(nome){
+      return exercicios.find(e => e.nome.toLowerCase() === nome.toLowerCase());
+    }
+    function novaCarga(nome, grupo, detalhe, reps){
+      const novo = { id: uid(), nome, grupo, carga:"—", detalhe, reps, obs:"", data: todayStr(), historico: [] };
+      exercicios.push(novo);
+      return novo;
+    }
+    const mkEx = (nome, series, reps, descanso, obs, cargaRef) => ({
+      id: uid(), nome, series, reps, descanso, obs, cargaId: cargaRef ? cargaRef.id : null
+    });
+    const CARDIO = "Cardio leve (20–30 min).";
+
+    return {
+      dias: [
+        {
+          id: uid(), dia:"Segunda", sessao:"Lower A (Pernas + Abs Infra)",
+          estimulo:"Força / Tensão Mecânica (5–8 reps)", duracao:"~75 min",
+          isRestDay:false, cardioObs:"",
+          exercicios:[
+            mkEx("Agachamento Livre","4","5–7","3min","Manter 1 RIR. Amplitude completa com tronco estável.", findCarga("Agachamento livre")),
+            mkEx("Stiff (Barra ou Halteres)","4","6–8","2min30","Alongamento máximo de posteriores; coluna neutra.", findCarga("Stiff")),
+            mkEx("Leg Press 45° (ou Hack)","3","7–9","2min","Sem travar joelhos no topo; tensão contínua.", findCarga("Leg press")),
+            mkEx("Cadeira Flexora Unilateral","3","7–9","1min30","Execução unilateral garante margem de carga.", novaCarga("Cadeira Flexora Unilateral","Pernas 1","Unilateral","7–9")),
+            mkEx("Panturrilha em Pé","4","6–8","1min30","Pausa de 2s no ponto baixo para eliminar elástico.", findCarga("Panturrilha")),
+            mkEx("Abdominal Infra na Barra Fixa","4","10–12","1min30","Elevação de pernas com halter preso entre os pés.", novaCarga("Abdominal Infra na Barra Fixa","Pernas 1","Elevação de pernas","10–12")),
+          ]
+        },
+        {
+          id: uid(), dia:"Terça", sessao:"Upper A (Superiores Completo)",
+          estimulo:"Força / Tensão Mecânica (5–8 reps)", duracao:"~65 min",
+          isRestDay:false, cardioObs:CARDIO,
+          exercicios:[
+            mkEx("Supino Inclinado (Halter ou Barra)","4","5–7","2min30","Inclinação 30°; escápulas retraídas. Manter 1 RIR.", findCarga("Supino inclinado máquina")),
+            mkEx("Barra Livre com Sobrecarga","3","5–7","2min30","Adicionar carga (cinto ou halter entre os pés).", findCarga("Barra livre (fixa)")),
+            mkEx("Remada Curvada","3","6–8","2min30","Tronco firme; puxar em direção à linha do umbigo.", findCarga("Remada curvada")),
+            mkEx("Desenvolvimento com Halteres","3","6–8","2min","Cotovelos levemente à frente no plano escapular.", findCarga("Desenvolvimento")),
+            mkEx("Elevação Lateral com Halteres","3","8–10","1min30","Subida firme sem balanço de tronco.", findCarga("Elevação lateral")),
+            mkEx("Bi-set: Tríceps Testa + Rosca Direta","3","7–9","45s / 90s","Faz Testa, descansa 45s, faz Rosca, descansa 90s.", novaCarga("Bi-set: Tríceps Testa + Rosca Direta","Costas e Bíceps","Bi-set contínuo","7–9")),
+          ]
+        },
+        {
+          id: uid(), dia:"Quarta", sessao:"Descanso Total",
+          estimulo:"Recuperação do SNC pós-bloco de força", duracao:"—",
+          isRestDay:true, cardioObs:CARDIO, exercicios:[]
+        },
+        {
+          id: uid(), dia:"Quinta", sessao:"Lower B (Pernas Completo)",
+          estimulo:"Controle / Hipertrofia (10–15 reps)", duracao:"~75–85 min",
+          isRestDay:false, cardioObs:"",
+          exercicios:[
+            mkEx("Agachamento Hack (ou Smith)","3","10–12","1min30","Pés ligeiramente à frente; descida em 3 segundos.", findCarga("Agachamento Smith")),
+            mkEx("Cadeira Flexora (Bilateral)","4","10–12","1min15","Descida em 3s; falha na última série.", findCarga("Flexora")),
+            mkEx("Cadeira Extensora","4","12–15","1min","Pausa de 1s no pico de contração + descida em 3s.", findCarga("Extensora")),
+            mkEx("Cadeira Adutora","3","12–15","1min","Amplitude máxima e controle no retorno.", findCarga("Adutora")),
+            mkEx("Elevação Pélvica Máquina (ou Búlgaro)","3","10–12","1min30","Contração máxima de glúteos no topo por 1s.", novaCarga("Elevação Pélvica Máquina (ou Búlgaro)","Pernas 2","Máquina ou búlgaro","10–12")),
+            mkEx("Panturrilha Sentado (ou no Leg Press)","4","12–15","1min","Amplitude total; sem quicar no fundo.", novaCarga("Panturrilha Sentado (ou no Leg Press)","Pernas 2","Sentado","12–15")),
+          ]
+        },
+        {
+          id: uid(), dia:"Sexta", sessao:"Push B (Peito, Ombro, Tríceps + Abs Supra)",
+          estimulo:"Controle / Hipertrofia (9–15 reps)", duracao:"~65 min",
+          isRestDay:false, cardioObs:CARDIO,
+          exercicios:[
+            mkEx("Supino Reto (Máquina ou Halteres)","3","9–11","1min30","Descida em 3s + 1s de pausa alongado embaixo.", novaCarga("Supino Reto (Máquina ou Halteres)","Peito, Ombro e Tríceps","Máquina ou halteres","9–11")),
+            mkEx("Peck Deck (Voador)","3","10–12","1min15","Segurar 1s no alongamento máximo; não bater placas.", findCarga("Peck deck")),
+            mkEx("Crossover (Polia Baixa ou Alta)","3","12–15","1min","Escolher apenas 1 ângulo (alternar a cada mês).", novaCarga("Crossover (Polia Baixa ou Alta)","Peito, Ombro e Tríceps","Crossover","12–15")),
+            mkEx("Elevação Lateral na Polia (Unilateral)","4","12–15","1min","Polia na altura do punho; tensão constante.", novaCarga("Elevação Lateral na Polia (Unilateral)","Peito, Ombro e Tríceps","Unilateral","12–15")),
+            mkEx("Tríceps Francês na Polia (Corda)","3","10–12","1min","Foco no alongamento da cabeça longa do tríceps.", novaCarga("Tríceps Francês na Polia (Corda)","Peito, Ombro e Tríceps","Corda","10–12")),
+            mkEx("Tríceps Pulley Unilateral","3","12–15","1min","Sem pausas entre um braço e outro.", findCarga("Tríceps pulley")),
+            mkEx("Abdominal Supra na Polia","4","10–12","1min15","Crunch ajoelhado; flexionar coluna, não o quadril.", novaCarga("Abdominal Supra na Polia","Peito, Ombro e Tríceps","Crunch ajoelhado","10–12")),
+          ]
+        },
+        {
+          id: uid(), dia:"Sábado", sessao:"Pull B (Costas, Post. Ombro, Bíceps)",
+          estimulo:"Controle / Hipertrofia (9–15 reps)", duracao:"~55 min",
+          isRestDay:false, cardioObs:CARDIO,
+          exercicios:[
+            mkEx("Puxada Alta (Triângulo ou Neutra)","3","9–11","1min30","Alongar bem no topo; puxar cotovelos para baixo.", findCarga("Puxada alta")),
+            mkEx("Remada Baixa Sentada","3","10–12","1min30","Segurar 1s na contração máxima + descida em 3s.", findCarga("Remada baixa")),
+            mkEx("Pulldown na Polia (Braços Estendidos)","3","12–15","1min","Isolamento do grande dorsal sem fadigar bíceps.", novaCarga("Pulldown na Polia (Braços Estendidos)","Costas e Bíceps","Braços estendidos","12–15")),
+            mkEx("Crucifixo Inverso (Peck Deck ou Polia)","4","12–15","1min","Foco no deltoide posterior; sem juntar demais escápulas.", novaCarga("Crucifixo Inverso (Peck Deck ou Polia)","Costas e Bíceps","Peck deck ou polia","12–15")),
+            mkEx("Rosca Scott (Máquina ou Banco)","3","10–12","1min","Descida em 3s; evitar hiperextensão brusca no fundo.", novaCarga("Rosca Scott (Máquina ou Banco)","Costas e Bíceps","Máquina ou banco","10–12")),
+            mkEx("Rosca Martelo (Halteres)","3","10–12","1min","Foco em braquial e braquiorradial; sem balanço.", findCarga("Rosca martelo")),
+          ]
+        },
+        {
+          id: uid(), dia:"Domingo", sessao:"Descanso Total",
+          estimulo:"Recuperação sistêmica para o ciclo seguinte", duracao:"—",
+          isRestDay:true, cardioObs:CARDIO, exercicios:[]
+        },
+      ]
+    };
+  }
+
+  function defaultData(){
+    const exercicios = defaultExercicios();
+    const treino = defaultTreino(exercicios);
+    return { exercicios, treino };
+  }
+
+  const GROUP_ORDER = ["Pernas 1","Pernas 2","Costas e Bíceps","Peito, Ombro e Tríceps"];
+
+  let state;
+  let activeTab = "Todos";
+  let currentView = "home";
+  state = load();
+
+  function load(){
+    try{
+      const raw = safeStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        if(!Array.isArray(parsed.exercicios)) parsed.exercicios = defaultExercicios();
+        if(!parsed.treino || !Array.isArray(parsed.treino.dias)) parsed.treino = defaultTreino(parsed.exercicios);
+        safeStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+        return parsed;
+      }
+    }catch(e){ /* dados corrompidos, reinicia */ }
+    const d = defaultData();
+    safeStorage.setItem(STORAGE_KEY, JSON.stringify(d));
+    return d;
+  }
+  function save(data){
+    state = data || state;
+    safeStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  // ---------- tema ----------
+  function applyTheme(t){
+    document.documentElement.setAttribute("data-theme", t);
+    document.getElementById("btnTheme").textContent = t === "dark" ? "☀️" : "🌙";
+    const metaTheme = document.getElementById("metaThemeColor");
+    if(metaTheme) metaTheme.setAttribute("content", t === "dark" ? "#0F1115" : "#F8F9FA");
+    safeStorage.setItem(THEME_KEY, t);
+  }
+  applyTheme(safeStorage.getItem(THEME_KEY) || "light");
+  document.getElementById("btnTheme").addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    applyTheme(cur === "dark" ? "light" : "dark");
+  });
+
+  // ---------- navegação entre telas ----------
+  function setView(v){
+    currentView = v;
+    document.getElementById("viewHome").classList.toggle("hidden", v !== "home");
+    document.getElementById("viewCargas").classList.toggle("hidden", v !== "cargas");
+    document.getElementById("viewTreino").classList.toggle("hidden", v !== "treino");
+    document.getElementById("btnBack").classList.toggle("hidden", v === "home");
+    document.getElementById("headerTitle").textContent =
+      v === "home" ? "🏋️ Treino" : (v === "cargas" ? "📊 Cargas" : "📅 Meu Treino");
+    if(v === "cargas"){ renderTabs(); renderList(); }
+    if(v === "treino"){ renderTreinoList(); }
+  }
+  document.getElementById("btnBack").addEventListener("click", () => setView("home"));
+  document.getElementById("goCargas").addEventListener("click", () => setView("cargas"));
+  document.getElementById("goTreino").addEventListener("click", () => setView("treino"));
+
+  // ---------- grupos / tabs (cargas) ----------
+  function allGroups(){
+    const set = new Set(state.exercicios.map(e => e.grupo));
+    const ordered = GROUP_ORDER.filter(g => set.has(g));
+    const extras = [...set].filter(g => !GROUP_ORDER.includes(g)).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    return [...ordered, ...extras];
+  }
+  function renderTabs(){
+    const tabsEl = document.getElementById("tabs");
+    const groups = ["Todos", ...allGroups()];
+    tabsEl.innerHTML = "";
+    groups.forEach(g => {
+      const btn = document.createElement("button");
+      btn.className = "tab" + (g === activeTab ? " active" : "");
+      btn.textContent = g;
+      btn.addEventListener("click", () => { activeTab = g; renderTabs(); renderList(); });
+      tabsEl.appendChild(btn);
+    });
+    document.getElementById("gruposList").innerHTML = allGroups().map(g => `<option value="${escapeHtml(g)}">`).join("");
+  }
+
+  // ---------- render lista (cargas) ----------
+  function renderList(){
+    const listEl = document.getElementById("list");
+    const items = state.exercicios.filter(e => activeTab === "Todos" || e.grupo === activeTab);
+    listEl.innerHTML = "";
+    if(items.length === 0){
+      listEl.innerHTML = `<div class="empty-state">Nenhum exercício encontrado.</div>`;
+      return;
+    }
+    items.forEach(ex => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <div class="card-top">
+          <div class="card-name">${escapeHtml(ex.nome)} ${ex.obs ? '<span class="obs-dot" title="Tem observação"></span>' : ''}</div>
+          <div class="card-actions">
+            <button class="mini-btn" data-act="hist" title="Histórico">🕑</button>
+            <button class="mini-btn" data-act="edit" title="Editar">✎</button>
+            <button class="mini-btn" data-act="del" title="Apagar">🗑</button>
+          </div>
+        </div>
+        <div class="carga-row" data-act="weight">
+          <div class="carga-valor">${escapeHtml(ex.carga)}</div>
+          <div class="carga-edit-hint">toque para atualizar</div>
+        </div>
+        <div class="card-sub">${escapeHtml(ex.detalhe || "—")} · ${escapeHtml(ex.reps || "—")}</div>
+        <div class="card-date">Atualizado em ${escapeHtml(ex.data)}</div>
+      `;
+      card.querySelector('[data-act="weight"]').addEventListener("click", () => openWeightSheet(ex.id, null));
+      card.querySelector('[data-act="hist"]').addEventListener("click", () => openHistorySheet(ex.id));
+      card.querySelector('[data-act="edit"]').addEventListener("click", () => openExerciseSheet(ex.id));
+      card.querySelector('[data-act="del"]').addEventListener("click", () => deleteExercise(ex.id));
+      listEl.appendChild(card);
+    });
+  }
+
+  // ---------- sheets genéricos ----------
+  const overlay = document.getElementById("overlay");
+  let openSheetEl = null;
+  function openSheet(el){
+    if(openSheetEl) openSheetEl.classList.remove("show");
+    openSheetEl = el;
+    overlay.classList.add("show");
+    requestAnimationFrame(() => el.classList.add("show"));
+  }
+  function closeSheet(){
+    if(openSheetEl) openSheetEl.classList.remove("show");
+    overlay.classList.remove("show");
+    openSheetEl = null;
+  }
+  overlay.addEventListener("click", closeSheet);
+
+  // ---------- CRUD exercício (cargas) ----------
+  const sheetExercise = document.getElementById("sheetExercise");
+  document.getElementById("fabAdd").addEventListener("click", () => openExerciseSheet(null));
+
+  function openExerciseSheet(id){
+    renderTabs();
+    const ex = id ? state.exercicios.find(e => e.id === id) : null;
+    document.getElementById("sheetExerciseTitle").textContent = ex ? "Editar exercício" : "Novo exercício";
+    document.getElementById("exId").value = ex ? ex.id : "";
+    document.getElementById("exNome").value = ex ? ex.nome : "";
+    document.getElementById("exGrupo").value = ex ? ex.grupo : (activeTab !== "Todos" ? activeTab : "");
+    document.getElementById("exCarga").value = ex ? ex.carga : "";
+    document.getElementById("exDetalhe").value = ex ? ex.detalhe : "";
+    document.getElementById("exReps").value = ex ? ex.reps : "";
+    document.getElementById("exObs").value = ex ? ex.obs : "";
+    openSheet(sheetExercise);
+  }
+  document.getElementById("btnCancelExercise").addEventListener("click", closeSheet);
+  document.getElementById("btnSaveExercise").addEventListener("click", () => {
+    const id = document.getElementById("exId").value;
+    const nome = document.getElementById("exNome").value.trim();
+    const grupo = document.getElementById("exGrupo").value.trim();
+    if(!nome || !grupo){ alert("Preencha nome e grupo muscular."); return; }
+    const carga = document.getElementById("exCarga").value.trim() || "—";
+    const detalhe = document.getElementById("exDetalhe").value.trim();
+    const reps = document.getElementById("exReps").value.trim();
+    const obs = document.getElementById("exObs").value.trim();
+
+    if(id){
+      const ex = state.exercicios.find(e => e.id === id);
+      if(ex.carga !== carga){
+        ex.historico.unshift({ carga: ex.carga, data: ex.data });
+        ex.data = todayStr();
+      }
+      ex.nome = nome; ex.grupo = grupo; ex.carga = carga; ex.detalhe = detalhe; ex.reps = reps; ex.obs = obs;
+    } else {
+      state.exercicios.push({ id: uid(), nome, grupo, carga, detalhe, reps, obs, data: todayStr(), historico: [] });
+    }
+    save();
+    closeSheet();
+    renderTabs();
+    renderList();
+  });
+
+  function deleteExercise(id){
+    const ex = state.exercicios.find(e => e.id === id);
+    if(!ex) return;
+    if(confirm(`Apagar "${ex.nome}"? Essa ação não pode ser desfeita. Exercícios do treino vinculados a ela ficarão sem carga.`)){
+      state.exercicios = state.exercicios.filter(e => e.id !== id);
+      state.treino.dias.forEach(d => d.exercicios.forEach(e => { if(e.cargaId === id) e.cargaId = null; }));
+      save();
+      renderTabs();
+      renderList();
+    }
+  }
+
+  // ---------- atualização rápida de carga (compartilhada entre Cargas e Treino) ----------
+  const sheetWeight = document.getElementById("sheetWeight");
+  let weightTargetId = null;
+  let weightReturnSheet = null;
+  function openWeightSheet(id, returnSheet){
+    const ex = state.exercicios.find(e => e.id === id);
+    if(!ex) return;
+    weightTargetId = id;
+    weightReturnSheet = returnSheet || null;
+    document.getElementById("weightExName").textContent = ex.nome;
+    document.getElementById("weightValue").value = ex.carga;
+    openSheet(sheetWeight);
+    setTimeout(() => document.getElementById("weightValue").focus(), 250);
+  }
+  function backFromWeight(){
+    if(weightReturnSheet) openSheet(weightReturnSheet);
+    else closeSheet();
+  }
+  document.getElementById("btnCancelWeight").addEventListener("click", backFromWeight);
+  document.getElementById("btnSaveWeight").addEventListener("click", () => {
+    const novaCarga = document.getElementById("weightValue").value.trim();
+    if(!novaCarga){ alert("Digite um valor de carga."); return; }
+    const ex = state.exercicios.find(e => e.id === weightTargetId);
+    if(ex && ex.carga !== novaCarga){
+      ex.historico.unshift({ carga: ex.carga, data: ex.data });
+      ex.carga = novaCarga;
+      ex.data = todayStr();
+      save();
+    }
+    renderList();
+    renderDiaDetalhe();
+    backFromWeight();
+  });
+
+  // ---------- histórico ----------
+  const sheetHistory = document.getElementById("sheetHistory");
+  let historyTargetId = null;
+  function openHistorySheet(id){
+    historyTargetId = id;
+    renderHistoryList();
+    openSheet(sheetHistory);
+  }
+  function renderHistoryList(){
+    const ex = state.exercicios.find(e => e.id === historyTargetId);
+    document.getElementById("histExName").textContent = ex ? `Histórico — ${ex.nome}` : "Histórico";
+    const el = document.getElementById("histList");
+    if(!ex || ex.historico.length === 0){
+      el.innerHTML = `<p class="section-note">Sem alterações anteriores registradas.</p>`;
+      return;
+    }
+    el.innerHTML = ex.historico.map((h, i) => `
+      <div class="hist-item">
+        <div>
+          <div class="hist-carga">${escapeHtml(h.carga)}</div>
+          <div class="hist-date">${escapeHtml(h.data)}</div>
+        </div>
+        <button class="hist-del" data-idx="${i}" title="Apagar entrada">✕</button>
+      </div>
+    `).join("");
+    el.querySelectorAll(".hist-del").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const idx = parseInt(btn.dataset.idx, 10);
+        if(confirm("Apagar essa entrada do histórico?")){
+          ex.historico.splice(idx, 1);
+          save();
+          renderHistoryList();
+        }
+      });
+    });
+  }
+  document.getElementById("btnCloseHistory").addEventListener("click", closeSheet);
+
+  // ---------- TREINO: lista simplificada ----------
+  function renderTreinoList(){
+    const el = document.getElementById("treinoList");
+    el.innerHTML = "";
+    state.treino.dias.forEach(d => {
+      const card = document.createElement("div");
+      card.className = "card";
+      const linha = d.isRestDay ? `${d.sessao} · ${d.estimulo}` : `${d.sessao} · ${d.estimulo} · ${d.duracao}`;
+      card.innerHTML = `
+        <div class="card-top">
+          <div class="card-name">${escapeHtml(d.dia)}</div>
+          <div class="card-actions">
+            <button class="mini-btn" data-act="editmeta" title="Editar dia">✎</button>
+          </div>
+        </div>
+        <div class="card-sub" style="margin-top:8px;">${escapeHtml(linha)}</div>
+      `;
+      card.addEventListener("click", (e) => {
+        if(e.target.closest('[data-act="editmeta"]')) return;
+        openDiaDetalhe(d.id);
+      });
+      card.querySelector('[data-act="editmeta"]').addEventListener("click", (e) => {
+        e.stopPropagation();
+        openDiaMetaSheet(d.id, false);
+      });
+      el.appendChild(card);
+    });
+  }
+
+  // ---------- TREINO: detalhe do dia ----------
+  let diaDetalheId = null;
+  function openDiaDetalhe(id){
+    diaDetalheId = id;
+    renderDiaDetalhe();
+    openSheet(document.getElementById("sheetTreinoDia"));
+  }
+  function renderDiaDetalhe(){
+    const d = state.treino.dias.find(x => x.id === diaDetalheId);
+    if(!d) return;
+    document.getElementById("diaDetalheTitulo").textContent = d.dia;
+    document.getElementById("diaDetalheInfo").textContent =
+      d.isRestDay ? `${d.sessao} · ${d.estimulo}` : `${d.sessao} · ${d.estimulo} · ${d.duracao}`;
+
+    const listEl = document.getElementById("diaExerciciosList");
+    listEl.innerHTML = "";
+    d.exercicios.forEach((ex, i) => {
+      const cargaObj = ex.cargaId ? state.exercicios.find(c => c.id === ex.cargaId) : null;
+      const item = document.createElement("div");
+      item.className = "ex-item";
+      item.innerHTML = `
+        <div class="ex-item-top">
+          <div class="ex-item-num">${i+1}</div>
+          <div class="ex-item-nome">${escapeHtml(ex.nome)}</div>
+          <div class="ex-item-actions">
+            <button data-act="up" title="Subir">↑</button>
+            <button data-act="down" title="Descer">↓</button>
+            <button data-act="edit" title="Editar">✎</button>
+            <button data-act="del" title="Apagar">🗑</button>
+          </div>
+        </div>
+        ${cargaObj ? `
+        <div class="ex-item-carga" data-act="carga">
+          <span class="ex-item-carga-valor">${escapeHtml(cargaObj.carga)}</span>
+          <span class="ex-item-carga-hint">toque para atualizar</span>
+        </div>` : ""}
+        <div class="ex-item-meta">
+          <span class="ex-item-sr">${escapeHtml(ex.series)} × ${escapeHtml(ex.reps)}</span>
+          <span class="ex-item-rest">descanso ${escapeHtml(ex.descanso)}</span>
+        </div>
+        ${ex.obs ? `<div class="ex-item-obs">${escapeHtml(ex.obs)}</div>` : ""}
+      `;
+      if(cargaObj){
+        item.querySelector('[data-act="carga"]').addEventListener("click", () => openWeightSheet(cargaObj.id, document.getElementById("sheetTreinoDia")));
+      }
+      item.querySelector('[data-act="up"]').addEventListener("click", () => moveExercicio(d.id, i, -1));
+      item.querySelector('[data-act="down"]').addEventListener("click", () => moveExercicio(d.id, i, 1));
+      item.querySelector('[data-act="edit"]').addEventListener("click", () => openTreinoExercicioSheet(d.id, ex.id));
+      item.querySelector('[data-act="del"]').addEventListener("click", () => deleteTreinoExercicio(d.id, ex.id));
+      listEl.appendChild(item);
+    });
+
+    const noteEl = document.getElementById("diaCardioNote");
+    if(d.cardioObs){
+      noteEl.textContent = `💧 ${d.cardioObs}`;
+      noteEl.classList.remove("hidden");
+    } else {
+      noteEl.classList.add("hidden");
+    }
+    document.getElementById("btnAddExercicioDia").classList.toggle("hidden", d.isRestDay);
+  }
+  function moveExercicio(diaId, idx, dir){
+    const d = state.treino.dias.find(x => x.id === diaId);
+    const newIdx = idx + dir;
+    if(newIdx < 0 || newIdx >= d.exercicios.length) return;
+    const tmp = d.exercicios[idx];
+    d.exercicios[idx] = d.exercicios[newIdx];
+    d.exercicios[newIdx] = tmp;
+    save();
+    renderDiaDetalhe();
+  }
+  function deleteTreinoExercicio(diaId, exId){
+    const d = state.treino.dias.find(x => x.id === diaId);
+    const ex = d.exercicios.find(e => e.id === exId);
+    if(!ex) return;
+    if(confirm(`Apagar "${ex.nome}" deste treino?`)){
+      d.exercicios = d.exercicios.filter(e => e.id !== exId);
+      save();
+      renderDiaDetalhe();
+    }
+  }
+  document.getElementById("btnCloseDiaDetalhe").addEventListener("click", closeSheet);
+  document.getElementById("btnEditDiaMetaFromDetalhe").addEventListener("click", () => openDiaMetaSheet(diaDetalheId, true));
+  document.getElementById("btnAddExercicioDia").addEventListener("click", () => openTreinoExercicioSheet(diaDetalheId, null));
+
+  // ---------- TREINO: editar metadados do dia ----------
+  let diaMetaId = null;
+  let diaMetaFromDetalhe = false;
+  function openDiaMetaSheet(id, fromDetalhe){
+    diaMetaId = id;
+    diaMetaFromDetalhe = !!fromDetalhe;
+    const d = state.treino.dias.find(x => x.id === id);
+    document.getElementById("diaMetaDiaLabel").value = d.dia;
+    document.getElementById("diaMetaSessao").value = d.sessao;
+    document.getElementById("diaMetaEstimulo").value = d.estimulo;
+    document.getElementById("diaMetaDuracao").value = d.duracao;
+    document.getElementById("diaMetaDescansoCheck").checked = d.isRestDay;
+    document.getElementById("diaMetaCardio").value = d.cardioObs || "";
+    openSheet(document.getElementById("sheetDiaMeta"));
+  }
+  function backFromDiaMeta(){
+    if(diaMetaFromDetalhe){ openSheet(document.getElementById("sheetTreinoDia")); renderDiaDetalhe(); }
+    else { closeSheet(); }
+  }
+  document.getElementById("btnCancelDiaMeta").addEventListener("click", backFromDiaMeta);
+  document.getElementById("btnSaveDiaMeta").addEventListener("click", () => {
+    const d = state.treino.dias.find(x => x.id === diaMetaId);
+    d.dia = document.getElementById("diaMetaDiaLabel").value.trim() || d.dia;
+    d.sessao = document.getElementById("diaMetaSessao").value.trim();
+    d.estimulo = document.getElementById("diaMetaEstimulo").value.trim();
+    d.duracao = document.getElementById("diaMetaDuracao").value.trim();
+    d.isRestDay = document.getElementById("diaMetaDescansoCheck").checked;
+    d.cardioObs = document.getElementById("diaMetaCardio").value.trim();
+    save();
+    renderTreinoList();
+    backFromDiaMeta();
+  });
+
+  // ---------- TREINO: add/editar exercício do dia ----------
+  let exercicioDiaId = null;
+  let exercicioEditId = null;
+  function openTreinoExercicioSheet(diaId, exId){
+    exercicioDiaId = diaId;
+    exercicioEditId = exId;
+    const d = state.treino.dias.find(x => x.id === diaId);
+    const ex = exId ? d.exercicios.find(e => e.id === exId) : null;
+    const cargaVinculada = ex && ex.cargaId ? state.exercicios.find(c => c.id === ex.cargaId) : null;
+    document.getElementById("treExCargaList").innerHTML = state.exercicios.map(c => `<option value="${escapeHtml(c.nome)}">`).join("");
+    document.getElementById("treExTitulo").textContent = ex ? "Editar exercício" : "Novo exercício";
+    document.getElementById("treExNome").value = ex ? ex.nome : "";
+    document.getElementById("treExCargaNome").value = cargaVinculada ? cargaVinculada.nome : "";
+    document.getElementById("treExSeries").value = ex ? ex.series : "";
+    document.getElementById("treExReps").value = ex ? ex.reps : "";
+    document.getElementById("treExDescanso").value = ex ? ex.descanso : "";
+    document.getElementById("treExObs").value = ex ? ex.obs : "";
+    openSheet(document.getElementById("sheetTreinoExercicio"));
+  }
+  function backToDiaDetalhe(){
+    openSheet(document.getElementById("sheetTreinoDia"));
+    renderDiaDetalhe();
+  }
+  document.getElementById("btnCancelTreEx").addEventListener("click", backToDiaDetalhe);
+  document.getElementById("btnSaveTreEx").addEventListener("click", () => {
+    const nome = document.getElementById("treExNome").value.trim();
+    if(!nome){ alert("Digite o nome do exercício."); return; }
+    const cargaNomeDigitado = document.getElementById("treExCargaNome").value.trim();
+    let cargaId = null;
+    if(cargaNomeDigitado){
+      const achado = state.exercicios.find(c => c.nome.toLowerCase() === cargaNomeDigitado.toLowerCase());
+      if(!achado){
+        alert('Não encontrei esse exercício em "Cargas dos Exercícios". Crie-o lá primeiro ou deixe o campo em branco.');
+        return;
+      }
+      cargaId = achado.id;
+    }
+    const series = document.getElementById("treExSeries").value.trim();
+    const reps = document.getElementById("treExReps").value.trim();
+    const descanso = document.getElementById("treExDescanso").value.trim();
+    const obs = document.getElementById("treExObs").value.trim();
+    const d = state.treino.dias.find(x => x.id === exercicioDiaId);
+    if(exercicioEditId){
+      const ex = d.exercicios.find(e => e.id === exercicioEditId);
+      ex.nome = nome; ex.series = series; ex.reps = reps; ex.descanso = descanso; ex.obs = obs; ex.cargaId = cargaId;
+    } else {
+      d.exercicios.push({ id: uid(), nome, series, reps, descanso, obs, cargaId });
+    }
+    save();
+    backToDiaDetalhe();
+  });
+
+  // ---------- init ----------
+  setView("home");
+})();
+</script>
+</body>
+</html>
